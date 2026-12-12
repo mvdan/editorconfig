@@ -268,7 +268,7 @@ func (q Query) Find(name string, languages []string) (Section, error) {
 		if file == nil {
 			continue
 		}
-		relative := name[len(dir)+1:]
+		relative := strings.TrimPrefix(name[len(dir):], string(filepath.Separator))
 		result.Add(file.Filter(relative, languages, q.RegexpCache).Properties...)
 		if file.Root {
 			break

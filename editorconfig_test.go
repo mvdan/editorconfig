@@ -7,7 +7,9 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
+	"strings"
 	"sync"
 	"testing"
 )
@@ -89,4 +91,30 @@ func TestConcurrentQuery(t *testing.T) {
 		}
 		_ = section.String()
 	})
+}
+
+func TestQueryFindRootRelativePattern(t *testing.T) {
+	path, err := filepath.Abs(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	root := filepath.VolumeName(path) + string(filepath.Separator)
+	child := filepath.Join(root, "src")
+	file, err := Parse(strings.NewReader("root=true\n[src/*.go]\nindent_size=4\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	query := Query{FileCache: map[string]*File{root: file, child: nil}}
+	for _, test := range []struct {
+		name string
+		want int
+	}{{"main.go", 4}, {"main.txt", 0}} {
+		got, err := query.Find(filepath.Join(child, test.name), nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got.IndentSize() != test.want {
+			t.Errorf("indent_size for %s = %d, want %d", test.name, got.IndentSize(), test.want)
+		}
+	}
 }
